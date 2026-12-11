@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Dolphin Hub 共議廳 — 跨平台多 AI 協作互動體驗版</title>
+  <meta name="description" content="同頻共游，讓好點子一起落地。Dolphin Hub 跨平台多 AI 協作共議廳純前端互動體驗版。" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0284C7" />
+  <style>
+    /* ==================== 完整獨立色彩變數（淺色亞麻 / 深色自動＋手動切換） ==================== */
+    :root {
+      --bg: #f3f5f8;
+      --sidebar: #edf1f6;
+      --card: #ffffff;
+      --card-border: rgba(15, 23, 42, 0.085);
+      --inset: rgba(15, 23, 42, 0.038);
+      --border: rgba(15, 23, 42, 0.09);
+      --fg: #141923;
+      --muted: #5d6778;
+      --placeholder: #8a94a6;
+      --primary: #0071e3;
+      --primary-fg: #ffffff;
+      --success: #15803d;
+      --warning: #b45309;
+      --font-scale: 1;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "PingFang TC", "Microsoft JhengHei", monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color="light"]) {
+        --bg: #0f1219;
+        --sidebar: #141924;
+        --card: #181d28;
+        --card-border: rgba(255, 255, 255, 0.095);
+        --inset: rgba(255, 255, 255, 0.045);
+        --border: rgba(255, 255, 255, 0.095);
+        --fg: #f1f5f9;
+        --muted: #98a4b8;
+        --placeholder: #6f7c91;
+        --primary: #3b9eff;
+        --primary-fg: #ffffff;
+        --success: #4ade80;
+        --warning: #fbbf24;
+      }
+    }
+    :root[data-color="dark"] {
+      --bg: #0f1219; --sidebar: #141924; --card: #181d28; --card-border: rgba(255,255,255,0.095);
+      --inset: rgba(255,255,255,0.045); --border: rgba(255,255,255,0.095); --fg: #f1f5f9;
+      --muted: #98a4b8; --placeholder: #6f7c91; --primary: #3b9eff; --primary-fg: #ffffff;
+      --success: #4ade80; --warning: #fbbf24;
+    }
+    :root[data-color="light"] {
+      --bg: #f4f3ef; --sidebar: #eceae3; --card: #ffffff; --card-border: rgba(22,24,29,0.085);
+      --inset: rgba(22,24,29,0.036); --border: rgba(22,24,29,0.09); --fg: #16181d;
+      --muted: #626875; --placeholder: #8d93a1; --primary: #0071e3; --primary-fg: #ffffff;
+      --success: #15803d; --warning: #b45309;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--fg);
+      -webkit-font-smoothing: antialiased;
+      font-size: calc(14px * var(--font-scale));
+      line-height: 1.55;
+      transition: background 220ms ease, color 180ms ease;
+    }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { border: 0; background: none; cursor: pointer; }
+    .hidden { display: none !important; }
+    .mono { font-family: var(--font-mono); }
+
+    /* ==================== 頂部 Demo 體驗導覽列 ==================== */
+    .top-bar {
+      position: sticky; top: 0; z-index: 40;
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+    }
+    .top-bar-inner {
+      max-width: 1360px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    .seg {
+      display: inline-flex; align-items: center; gap: 2px;
+      padding: 3px; border-radius: 999px;
+      background: var(--inset); border: 1px solid var(--border);
+    }
+    .seg-btn {
+      padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      color: var(--muted); transition: all 150ms ease; white-space: nowrap;
+    }
+    .seg-btn.active { background: var(--primary); color: var(--primary-fg); box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 28%, transparent); }
+    .seg-btn.active-soft { background: var(--card); color: var(--fg); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+      background: var(--inset); border: 1px solid var(--border);
+      transition: all 150ms ease; white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--primary); }
+    .btn-primary {
+      background: var(--primary); color: var(--primary-fg); border-color: transparent; font-weight: 600;
+      box-shadow: 0 2px 10px color-mix(in srgb, var(--primary) 25%, transparent);
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-warn {
+      background: color-mix(in srgb, var(--warning) 14%, transparent);
+      color: var(--warning);
+      border-color: color-mix(in srgb, var(--warning) 30%, transparent);
+      font-weight: 600;
+    }
+    .btn-ok {
+      background: color-mix(in srgb, var(--success) 13%, transparent);
+      color: var(--success);
+      border-color: color-mix(in srgb, var(--success) 28%, transparent);
+      font-weight: 600;
+    }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .pill-primary { background: color-mix(in srgb, var(--primary) 13%, transparent); color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent); }
+    .pill-ok { background: color-mix(in srgb, var(--success) 13%, transparent); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 26%, transparent); }
+    .pill-warn { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); border: 1px solid color-mix(in srgb, var(--warning) 28%, transparent); }
+    .pill-muted { background: var(--inset); color: var(--muted); border: 1px solid var(--border); font-weight: 500; }
+
+    /* ==================== 主容器與共議廳核心結構 ==================== */
+    .page-wrap { max-width: 1360px; margin: 0 auto; padding: 14px 16px calc(24px + env(safe-area-inset-bottom)); }
+    .card {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.03), 0 12px 32px rgba(0,0,0,0.045);
+      transition: all 200ms ease;
+    }
+    .inset {
+      background: var(--inset); border: 1px solid var(--border);
+      border-radius: 14px; transition: all 160ms ease;
+    }
+
+    .hub-shell {
+      position: relative; border-radius: 26px; overflow: hidden;
+      background: var(--card); border: 1px solid var(--card-border);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.045), 0 22px 54px rgba(0,0,0,0.07);
+      display: flex; flex-direction: column;
+      transition: all 220ms ease;
+    }
+    .hub-header {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      background: var(--card); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .mac-dots { display: none; align-items: center; gap: 6px; margin-right: 4px; }
+    .mac-dot { width: 12px; height: 12px; border-radius: 999px; display: inline-block; }
+
+    .hub-grid { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 600px; position: relative; }
+    .hub-grid.drawer-open { grid-template-columns: 200px minmax(0, 1fr) 320px; }
+
+    .hub-sidebar {
+      background: var(--sidebar); border-right: 1px solid var(--border);
+      padding: 14px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .proj-btn {
+      width: 100%; text-align: left; padding: 8px 10px; border-radius: 12px; font-size: 13px; font-weight: 500;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      color: var(--muted); transition: all 140ms ease;
+    }
+    .proj-btn:hover { background: var(--card); color: var(--fg); }
+    .proj-btn.active { background: color-mix(in srgb, var(--primary) 13%, transparent); color: var(--primary); font-weight: 600; }
+
+    .hub-main { min-width: 0; display: flex; flex-direction: column; }
+    .ai-strip {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    }
+    .ai-card {
+      text-align: left; padding: 10px 12px; border-radius: 16px;
+      background: var(--card); border: 1px solid var(--card-border);
+      display: flex; align-items: center; gap: 10px; transition: all 160ms ease;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .ai-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+
+    .topic-bar {
+      padding: 10px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .topic-list { display: flex; align-items: center; gap: 6px; overflow-x: auto; max-width: 100%; }
+
+    .chat-stage {
+      flex: 1; overflow-y: auto; padding: 18px 18px 20px;
+      max-height: 460px; min-height: 280px;
+      background: color-mix(in srgb, var(--bg) 55%, var(--card));
+    }
+    .timeline { display: flex; flex-direction: column; gap: 16px; }
+
+    /* Apple 極簡呼吸風氣泡 */
+    .msg-row { display: flex; flex-direction: column; }
+    .msg-me { align-items: flex-end; }
+    .msg-ai-wrap { display: flex; align-items: flex-start; gap: 10px; }
+    .msg-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; font-size: 12px; color: var(--muted); }
+    .msg-actions { opacity: 0; transition: opacity 140ms ease; display: inline-flex; gap: 4px; margin-left: auto; }
+    .msg-row:hover .msg-actions, .msg-row:focus-within .msg-actions { opacity: 1; }
+    .mini-act { padding: 2px 7px; border-radius: 7px; font-size: 12px; background: var(--inset); border: 1px solid var(--border); }
+    .mini-act:hover { border-color: var(--primary); }
+
+    .bubble-user {
+      background: var(--primary); color: var(--primary-fg);
+      padding: 11px 16px; max-width: 82%; border-radius: 20px 20px 6px 20px;
+      box-shadow: 0 4px 16px color-mix(in srgb, var(--primary) 24%, transparent);
+      font-size: calc(14px * var(--font-scale)); line-height: 1.62;
+    }
+    .bubble-ai {
+      background: var(--card); border: 1px solid var(--card-border);
+      padding: 11px 16px; max-width: 100%; border-radius: 20px 20px 20px 6px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.035);
+      font-size: calc(14px * var(--font-scale)); line-height: 1.62;
+    }
+    .chat-code {
+      font-family: var(--font-mono); font-size: 12px; padding: 1px 6px; border-radius: 6px;
+      background: var(--inset); border: 1px solid var(--border);
+    }
+    .detail-box { margin-top: 8px; font-size: 12.5px; }
+    .detail-box summary { cursor: pointer; color: var(--muted); font-weight: 500; list-style: none; user-select: none; }
+    .detail-box summary:hover { color: var(--primary); }
+    .detail-inner {
+      margin-top: 6px; padding: 10px 12px; border-radius: 12px;
+      background: var(--inset); border: 1px solid var(--border);
+      color: var(--muted); line-height: 1.6;
+    }
+
+    /* 輸入區 */
+    .composer-wrap { padding: 12px 16px 14px; border-top: 1px solid var(--border); background: var(--card); }
+    .composer-hint { font-size: 12px; color: var(--warning); margin: 0 0 6px 6px; display: flex; align-items: center; gap: 6px; }
+    .composer-box {
+      background: var(--inset); border: 1px solid var(--border); border-radius: 26px;
+      padding: 10px 14px; box-shadow: 0 6px 22px rgba(0,0,0,0.04);
+      transition: all 160ms ease;
+    }
+    .composer-box:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent), 0 8px 26px rgba(0,0,0,0.06);
+    }
+    .composer-top { display: flex; align-items: flex-end; gap: 10px; }
+    .composer-top textarea {
+      width: 100%; border: 0; outline: 0; background: transparent; resize: none;
+      font-size: calc(14px * var(--font-scale)); line-height: 1.55; padding: 2px 0;
+    }
+    .composer-top textarea::placeholder { color: var(--placeholder); }
+    .send-circle {
+      width: 36px; height: 36px; border-radius: 999px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--primary); color: var(--primary-fg); font-weight: 700; font-size: 16px;
+      box-shadow: 0 3px 10px color-mix(in srgb, var(--primary) 30%, transparent);
+    }
+    .send-circle:hover { opacity: 0.92; }
+    .composer-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding-top: 8px; margin-top: 6px; border-top: 1px solid var(--border);
+    }
+
+    /* 右側抽屜 */
+    .hub-drawer {
+      background: var(--card); border-left: 1px solid var(--border);
+      padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+    }
+    .drawer-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--inset); border: 1px solid var(--border); }
+    .drawer-tab { padding: 6px 4px; border-radius: 9px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+    .drawer-tab.active { background: var(--card); color: var(--fg); font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+    .switch-btn { width: 40px; height: 22px; border-radius: 999px; position: relative; background: var(--border); transition: background 160ms ease; flex-shrink: 0; }
+    .switch-btn.on { background: var(--primary); }
+    .switch-dot { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 999px; background: #fff; transition: transform 160ms ease; box-shadow: 0 1px 3px rgba(0,0,0,0.22); }
+    .switch-btn.on .switch-dot { transform: translateX(18px); }
+
+    /* 手機橫條與底部導覽 */
+    .mobile-proj-strip { display: none; padding: 8px 12px; border-bottom: 1px solid var(--border); gap: 6px; overflow-x: auto; background: var(--sidebar); }
+    .mobile-nav { display: none; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--border); background: var(--card); padding-bottom: env(safe-area-inset-bottom); }
+    .mobile-nav button { padding: 11px 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+    .mobile-nav button.active { color: var(--primary); }
+
+    /* 響應式斷點（真實 Windows 半螢幕與 iPhone 螢幕自動適配） */
+    @media (max-width: 1024px) {
+      .hub-grid, .hub-grid.drawer-open { grid-template-columns: 164px minmax(0, 1fr); }
+      .hub-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: min(330px, 90vw); z-index: 30; box-shadow: -12px 0 36px rgba(0,0,0,0.22); }
+      .ai-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 700px) {
+      .page-wrap { padding: 8px 8px calc(16px + env(safe-area-inset-bottom)); }
+      .hub-grid, .hub-grid.drawer-open { grid-template-columns: minmax(0, 1fr); min-height: 70vh; }
+      .hub-sidebar { display: none; }
+      .mobile-proj-strip { display: flex; }
+      .ai-strip { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; gap: 8px; }
+      .hub-drawer { position: absolute; inset: 0; width: 100%; z-index: 30; }
+      .mobile-nav { display: grid; }
+      .chat-stage { max-height: 52vh; padding: 14px 12px; }
+      .theme-glass .glass-wallpaper { padding: 6px !important; border-radius: 22px !important; }
+    }
+
+    /* ===================================================================== */
+    /* 🪟 整體風格：macOS 半透明毛玻璃（預設）                                */
+    /* ===================================================================== */
+    .theme-glass .glass-wallpaper {
+      padding: 18px; border-radius: 32px;
+      background:
+        radial-gradient(ellipse 65% 58% at 12% 16%, rgba(147,197,253,0.44), transparent 65%),
+        radial-gradient(ellipse 55% 55% at 88% 20%, rgba(253,186,116,0.34), transparent 62%),
+        radial-gradient(ellipse 60% 58% at 72% 88%, rgba(167,243,208,0.38), transparent 66%),
+        radial-gradient(ellipse 52% 50% at 22% 84%, rgba(216,180,254,0.30), transparent 64%),
+        color-mix(in srgb, var(--bg) 82%, #dbeafe);
+      border: 1px solid color-mix(in srgb, var(--border) 80%, rgba(255,255,255,0.45));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.45);
+    }
+    .theme-glass .hub-shell {
+      background: color-mix(in srgb, var(--card) 58%, transparent);
+      backdrop-filter: blur(26px) saturate(165%); -webkit-backdrop-filter: blur(26px) saturate(165%);
+      border: 1px solid color-mix(in srgb, var(--fg) 11%, rgba(255,255,255,0.58));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 22px 60px rgba(15,23,42,0.14);
+    }
+    .theme-glass .mac-dots { display: inline-flex; }
+    .theme-glass .hub-header, .theme-glass .composer-wrap { background: color-mix(in srgb, var(--card) 48%, transparent); }
+    .theme-glass .hub-sidebar { background: color-mix(in srgb, var(--sidebar) 46%, transparent); }
+    .theme-glass .hub-drawer {
+      background: color-mix(in srgb, var(--card) 68%, transparent);
+      backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%);
+    }
+    .theme-glass .chat-stage { background: color-mix(in srgb, var(--bg) 20%, transparent); }
+    .theme-glass .ai-card, .theme-glass .bubble-ai, .theme-glass .composer-box {
+      background: color-mix(in srgb, var(--card) 74%, transparent);
+      border-color: color-mix(in srgb, var(--fg) 10%, rgba(255,255,255,0.52));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.42), 0 6px 20px rgba(15,23,42,0.05);
+    }
+    .theme-glass .bubble-user {
+      background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 90%, #7dd3fc), var(--primary));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 8px 22px color-mix(in srgb, var(--primary) 30%, transparent);
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .theme-glass .hub-shell, .theme-glass .hub-drawer { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: var(--card) !important; }
+    }
+
+    /* ===================================================================== */
+    /* 👾 整體風格：粉彩像素風（ICON、靈魂、邊框、按鈕、音效全聯動）          */
+    /* ===================================================================== */
+    .theme-pixel .hub-shell, .theme-pixel .hub-shell *,
+    .theme-pixel .persona-bar, .theme-pixel .persona-bar * {
+      border-radius: 0 !important;
+      font-family: var(--font-mono);
+    }
+    .theme-pixel .hub-shell {
+      border: 2px solid color-mix(in srgb, var(--fg) 34%, var(--border));
+      box-shadow: 6px 6px 0 color-mix(in srgb, var(--fg) 16%, transparent);
+    }
+    .theme-pixel .persona-bar {
+      border: 2px solid color-mix(in srgb, var(--fg) 30%, var(--border));
+      box-shadow: 5px 5px 0 color-mix(in srgb, var(--fg) 14%, transparent);
+    }
+    .theme-pixel .chat-stage {
+      background-color: color-mix(in srgb, var(--bg) 62%, var(--card));
+      background-image: radial-gradient(color-mix(in srgb, var(--fg) 10%, transparent) 1px, transparent 1px);
+      background-size: 12px 12px;
+    }
+    .theme-pixel .ai-card, .theme-pixel .bubble-ai, .theme-pixel .composer-box, .theme-pixel .inset {
+      border-width: 2px !important;
+      border-color: color-mix(in srgb, var(--fg) 26%, var(--border)) !important;
+      box-shadow: 3px 3px 0 color-mix(in srgb, var(--fg) 14%, transparent) !important;
+    }
+    .theme-pixel .bubble-user {
+      border: 2px solid color-mix(in srgb, var(--fg) 34%, var(--primary));
+      box-shadow: 3px 3px 0 color-mix(in srgb, var(--fg) 22%, transparent);
+    }
+    .theme-pixel button:active { transform: translate(2px, 2px); box-shadow: none !important; }
+    .theme-pixel .meter-fill { background-image: repeating-linear-gradient(90deg, var(--primary) 0 6px, transparent 6px 8px) !important; }
+
+    /* ==================== 靈魂動畫（背景分頁自動休眠） ==================== */
+    @keyframes float-gentle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @keyframes float-think { 0%, 100% { transform: translateY(-1px) rotate(-5deg); } 50% { transform: translateY(-5px) rotate(5deg); } }
+    @keyframes bounce-speak { 0%, 100% { transform: translateY(0) scale(1); } 40% { transform: translateY(-6px) scale(1.06); } 70% { transform: translateY(-1px) scale(0.98); } }
+    @keyframes pop-agree { 0%, 100% { transform: scale(1) rotate(0); } 35% { transform: scale(1.1) rotate(-4deg); } 70% { transform: scale(1.06) rotate(4deg); } }
+    @keyframes pixel-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @keyframes spin-cw { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+    @keyframes spin-ccw { from { transform: rotate(360deg); } to { transform: rotate(0); } }
+    @keyframes eye-blink { 0%, 44%, 48%, 93%, 100% { transform: scaleY(1); } 46%, 95% { transform: scaleY(0.1); } }
+    @keyframes pulse-soft { 0%, 100% { opacity: 0.45; transform: scale(0.95); } 50% { opacity: 0.95; transform: scale(1.08); } }
+    @keyframes tentacle-sway { 0%, 100% { transform: skewX(-4deg); } 50% { transform: skewX(5deg); } }
+    @keyframes wave-out { 0% { transform: scale(0.8); opacity: 0.85; } 100% { transform: scale(1.42); opacity: 0; } }
+    @keyframes cube-hover { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-3px) scale(1.04); } }
+    @keyframes wing-breathe { 0%, 100% { transform: scaleY(1) rotate(0); } 50% { transform: scaleY(0.93) rotate(2.5deg); } }
+    @keyframes boat-rock { 0%, 100% { transform: rotate(-3deg) translateY(0); } 50% { transform: rotate(3.5deg) translateY(-2.5px); } }
+
+    .p-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .p-body { transform-origin: center; animation: float-gentle 3.4s ease-in-out infinite; }
+    .theme-pixel .p-body { animation: pixel-hop 1.2s steps(2, end) infinite; }
+    .st-thinking .p-body { animation: float-think 1.35s ease-in-out infinite; }
+    .theme-pixel .st-thinking .p-body { animation: pixel-hop 0.45s steps(2, end) infinite; }
+    .st-speaking .p-body { animation: bounce-speak 0.9s ease-in-out infinite; }
+    .st-agreed .p-body { animation: pop-agree 1.2s ease-in-out infinite; }
+    .r-cw { transform-origin: 44px 44px; animation: spin-cw 11s linear infinite; }
+    .r-ccw { transform-origin: 44px 44px; animation: spin-ccw 15s linear infinite; }
+    .st-thinking .r-cw { animation-duration: 1.9s; }
+    .st-thinking .r-ccw { animation-duration: 2.6s; }
+    .r-pulse { transform-origin: 44px 44px; animation: pulse-soft 2.8s ease-in-out infinite; }
+    .r-eyes { transform-origin: 44px 45px; animation: eye-blink 4.2s ease-in-out infinite; }
+    .r-sway { transform-origin: 44px 58px; animation: tentacle-sway 2.6s ease-in-out infinite; }
+    .r-cube { transform-origin: 44px 44px; animation: cube-hover 2.4s ease-in-out infinite; }
+    .r-wing { transform-origin: 44px 46px; animation: wing-breathe 2.8s ease-in-out infinite; }
+    .r-boat { transform-origin: 44px 56px; animation: boat-rock 3.2s ease-in-out infinite; }
+    .p-wave { position: absolute; inset: 4px; border-radius: 999px; border: 2px solid currentColor; opacity: 0; pointer-events: none; }
+    .st-speaking .p-wave { animation: wave-out 1.2s ease-out infinite; }
+
+    .glow-gemini { border-color: #93C5FD !important; box-shadow: 0 0 0 3px rgba(147,197,253,0.28) !important; }
+    .glow-claude { border-color: #FDBA74 !important; box-shadow: 0 0 0 3px rgba(253,186,116,0.3) !important; }
+    .glow-codex { border-color: #6EE7B7 !important; box-shadow: 0 0 0 3px rgba(110,231,183,0.28) !important; }
+
+    body.tab-hidden *, body.tab-hidden *::before, body.tab-hidden *::after { animation-play-state: paused !important; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
+
+    /* Modal 與 Toast */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(10,14,22,0.55);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px;
+    }
+    .modal-card { width: 100%; max-width: 440px; padding: 26px; border-radius: 26px; background: var(--card); border: 1px solid var(--card-border); box-shadow: 0 24px 64px rgba(0,0,0,0.24); }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(16px);
+      background: var(--fg); color: var(--bg); padding: 9px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none; z-index: 90;
+      transition: opacity 180ms ease, transform 180ms ease; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .demo-banner { font-size: 12px; color: var(--muted); text-align: center; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <!-- 頂部控制列 -->
+  <div class="top-bar">
+    <div class="top-bar-inner">
+      <div class="row">
+        <div class="seg" role="tablist" aria-label="整體風格">
+          <button id="uiBtn-glass" class="seg-btn" onclick="setUiTheme('glass')">🪟 macOS 毛玻璃</button>
+          <button id="uiBtn-clean" class="seg-btn" onclick="setUiTheme('clean')">🌊 純淨簡約</button>
+          <button id="uiBtn-pixel" class="seg-btn" onclick="setUiTheme('pixel')">👾 粉彩像素風</button>
+        </div>
+        <button class="btn" onclick="cycleColorMode()" id="colorModeBtn">🌗 外觀：自動</button>
+      </div>
+      <div class="row">
+        <button class="btn" onclick="openSplash()">🌊 開場畫面</button>
+        <button class="btn" onclick="openWizard()">✨ 3 步引導</button>
+        <button class="btn" id="btnDecisionToggle" onclick="toggleDecisionPreview()">⚖️ 等你決定卡</button>
+        <button class="btn btn-primary" onclick="runTriAiSimulation()">▶ 模擬三 AI 協作</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主預覽區 -->
+  <div id="themeRoot" class="theme-glass">
+    <div class="page-wrap">
+      <!-- AI 靈魂意象切換條 -->
+      <div class="persona-bar card" style="padding:12px 16px;margin-bottom:14px;">
+        <div class="row-between">
+          <div class="row">
+            <div id="showcaseBrandIcon"></div>
+            <div>
+              <div style="font-weight:700;font-size:14px" id="showcaseTitle">AI 夥伴靈魂意象（可隨時切換造型）</div>
+              <div style="font-size:12px;color:var(--muted)" id="showcaseSub">點下方 AI 卡片可看待命／思考／發言／共識動態；切換像素風時 ICON、精靈與音效全套聯動</div>
+            </div>
+          </div>
+          <div class="row">
+            <div id="personaTabs" class="seg">
+              <button id="pBtn-holo" class="seg-btn" onclick="setPersonaStyle('holo')">✨ 3D 全息</button>
+              <button id="pBtn-cute" class="seg-btn" onclick="setPersonaStyle('cute')">🫧 可愛精靈</button>
+              <button id="pBtn-origami" class="seg-btn" onclick="setPersonaStyle('origami')">🎐 柔彩折紙</button>
+            </div>
+            <span id="pixelSyncTag" class="pill pill-primary hidden">👾 8-bit 像素精靈聯動中</span>
+            <div class="seg">
+              <button id="stBtn-idle" class="seg-btn" onclick="setAllStageState('idle')">待命</button>
+              <button id="stBtn-thinking" class="seg-btn" onclick="setAllStageState('thinking')">思考</button>
+              <button id="stBtn-speaking" class="seg-btn" onclick="setAllStageState('speaking')">發言</button>
+              <button id="stBtn-agreed" class="seg-btn" onclick="setAllStageState('agreed')">共識</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 共議廳主視窗 -->
+      <div class="glass-wallpaper">
+        <div class="hub-shell">
+          <header class="hub-header">
+            <div class="row" style="min-width:0">
+              <div class="mac-dots" aria-hidden="true">
+                <span class="mac-dot" style="background:#FF5F57"></span>
+                <span class="mac-dot" style="background:#FEBC2E"></span>
+                <span class="mac-dot" style="background:#28C840"></span>
+              </div>
+              <div id="headerLogo"></div>
+              <div style="min-width:0">
+                <div class="row" style="gap:6px">
+                  <span style="font-weight:750;font-size:16px;letter-spacing:-0.01em">Dolphin Hub</span>
+                  <span class="pill pill-primary">共議廳</span>
+                  <span class="pill pill-ok">線上互動體驗版</span>
+                  <span id="globalBrakeTag" class="pill pill-warn hidden">已全局暫停喚醒</span>
+                </div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px">同頻共游，讓好點子一起落地。</div>
+              </div>
+            </div>
+            <div class="row">
+              <button class="btn" onclick="openSearch()" title="跨議題搜尋（⌘K / Ctrl+K）">🔍 ⌘K</button>
+              <button id="pauseBtn" class="btn btn-warn hidden" onclick="togglePause()">⏸ 暫停</button>
+              <button class="btn" onclick="toggleDrawer()">☰ 進度與選項 <span id="drawerCount" class="pill pill-primary">2</span></button>
+            </div>
+          </header>
+
+          <div id="mobileProjStrip" class="mobile-proj-strip"></div>
+
+          <div id="hubGrid" class="hub-grid">
+            <aside class="hub-sidebar">
+              <div>
+                <div style="font-size:12px;font-weight:600;color:var(--muted);padding:0 8px 8px">我的專案</div>
+                <div id="projectRail" style="display:flex;flex-direction:column;gap:4px"></div>
+                <button class="proj-btn" style="margin-top:8px;border:1px dashed var(--border);color:var(--primary)" onclick="toast('正式版支援一鍵選取 Windows／Mac 資料夾，不用手打路徑')">＋ 選取資料夾…</button>
+              </div>
+              <div style="padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px">
+                <div style="font-size:12px;color:var(--success);padding:0 8px;display:flex;align-items:center;gap:6px">
+                  <span style="width:8px;height:8px;border-radius:999px;background:var(--success);display:inline-block"></span>本機常駐目標 &lt; 60 MB
+                </div>
+                <button class="btn" style="justify-content:flex-start;border-radius:12px" onclick="openDrawerOn('advanced')">⚙️ 進階選項</button>
+                <button class="btn" style="justify-content:flex-start;border-radius:12px" onclick="openDrawerOn('phone')">📱 手機 Wi-Fi 連線</button>
+              </div>
+            </aside>
+
+            <main class="hub-main">
+              <div id="aiStrip" class="ai-strip"></div>
+
+              <div class="topic-bar">
+                <div id="topicPills" class="topic-list"></div>
+                <div class="row" style="gap:6px">
+                  <button class="btn" onclick="copySummary()">📋 複製白話摘要</button>
+                  <span id="roundPill" class="pill pill-muted"></span>
+                  <button class="btn" style="padding:4px 8px" onclick="toast('單一議題的 AI 無人互聊上限（2～12 輪可調），防燒額度；你隨時可按「＋4 輪」繼續！')">ⓘ</button>
+                </div>
+              </div>
+
+              <!-- 置頂「等你決定」共識拍板卡 -->
+              <div id="decisionBanner" class="hidden" style="padding:12px 18px 0;background:color-mix(in srgb,var(--bg) 55%,var(--card))">
+                <div class="card" style="padding:14px 16px;border-color:color-mix(in srgb,var(--warning) 45%,var(--border))">
+                  <div class="row-between" style="margin-bottom:8px">
+                    <div class="row">
+                      <span class="pill pill-warn">等你決定</span>
+                      <strong id="decisionTitle" style="font-size:14px">Windows 版開機自啟要預設開啟嗎？</strong>
+                    </div>
+                    <button class="btn" onclick="addMoreRounds()">＋4 輪讓 AI 再討論</button>
+                  </div>
+                  <div id="decisionDesc" style="font-size:12.5px;color:var(--muted);margin-bottom:10px">
+                    三位 AI 已整理好建議：預設開機常駐可以永遠免啟動，或改成點桌面圖示時才自動啟動。核准後可一鍵轉為待辦任務。
+                  </div>
+                  <div class="row">
+                    <button class="btn btn-primary" onclick="resolveDecision('開機常駐＋點圖示直接開啟', true)">✓ 核准並一鍵轉任務</button>
+                    <button class="btn" onclick="resolveDecision('點桌面圖示時才自動啟動', false)">採方案 2：點圖示啟動</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 白話精簡對話流 -->
+              <div id="timelineScroll" class="chat-stage">
+                <div id="timelineZone" class="timeline"></div>
+              </div>
+
+              <!-- Apple 極簡呼吸風輸入框 -->
+              <div class="composer-wrap">
+                <div id="noMentionHint" class="composer-hint hidden">💡 這則沒有 @ 點名夥伴，送出只會留作紀錄（點下方 @Gemini／@Claude／@Codex 可即時觸發模擬回覆）</div>
+                <div class="composer-box">
+                  <div class="composer-top">
+                    <textarea id="composer" rows="2" oninput="updateComposerHint()" onkeydown="handleComposerKey(event)" placeholder="試著輸入想法並 @Gemini @Claude @Codex，或輸入「記住：…」存成共識規則…"></textarea>
+                    <button class="send-circle" onclick="sendMessage()" title="送出（⌘↵ / Ctrl+Enter）">↑</button>
+                  </div>
+                  <div class="composer-foot">
+                    <div class="row" style="gap:6px">
+                      <button class="btn" onclick="insertTag('@Gemini ')">@Gemini</button>
+                      <button class="btn" onclick="insertTag('@Claude ')">@Claude</button>
+                      <button class="btn" onclick="insertTag('@Codex ')">@Codex</button>
+                      <button class="btn btn-ok" onclick="prefillRule()">＋ 記住共識</button>
+                    </div>
+                    <span id="tokenModeHint" style="font-size:12px;color:var(--muted)">精簡省 Token · ⌘↵ 送出</span>
+                  </div>
+                </div>
+              </div>
+            </main>
+
+            <aside id="rightDrawer" class="hub-drawer hidden">
+              <div class="row-between">
+                <strong style="font-size:14px">進度與選項</strong>
+                <button class="btn" style="padding:4px 10px" onclick="toggleDrawer()">收起 ✕</button>
+              </div>
+              <div class="drawer-tabs">
+                <button id="dtab-work" class="drawer-tab" onclick="setDrawerTab('work')">待辦規則</button>
+                <button id="dtab-advanced" class="drawer-tab" onclick="setDrawerTab('advanced')">進階選項</button>
+                <button id="dtab-phone" class="drawer-tab" onclick="setDrawerTab('phone')">手機連線</button>
+              </div>
+              <div id="drawerContent" style="display:flex;flex-direction:column;gap:12px"></div>
+            </aside>
+          </div>
+
+          <nav class="mobile-nav">
+            <button id="mnav-main" class="active" onclick="closeDrawer()">共議廳</button>
+            <button id="mnav-adv" onclick="openDrawerOn('advanced')">進階選項</button>
+            <button id="mnav-phone" onclick="openDrawerOn('phone')">手機連線</button>
+          </nav>
+        </div>
+      </div>
+
+      <div class="demo-banner">
+        Dolphin Hub 互動體驗版｜純前端靜態展示（零後端、零帳號、零資料上傳）｜正式版支援 macOS、Windows 11 與 iPhone 跨平台本機常駐
+      </div>
+    </div>
+  </div>
+
+  <!-- 開場畫面 Modal（首次開啟自動呈現，點一下進入體驗） -->
+  <div id="splashModal" class="modal-bg" onclick="if(event.target===this) closeSplash()">
+    <div class="modal-card" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px">
+      <div id="splashLogo"></div>
+      <div>
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--primary)">Dolphin Hub · 共議廳</div>
+        <h2 style="margin:8px 0 6px;font-size:21px;line-height:1.35">同頻共游，讓好點子一起落地。</h2>
+        <p style="margin:0;font-size:14px;color:var(--muted)">不用很厲害才開始，先開始就會變厲害。</p>
+      </div>
+      <div id="splashPartners" class="row" style="justify-content:center;gap:14px"></div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px 16px;font-size:14px;border-radius:16px" onclick="closeSplash()">開始體驗共議廳 →</button>
+    </div>
+  </div>
+
+  <!-- 3 步新手引導 Modal -->
+  <div id="wizardModal" class="modal-bg hidden" onclick="if(event.target===this) closeWizard()">
+    <div class="modal-card" style="display:flex;flex-direction:column;gap:14px">
+      <div class="row-between">
+        <span id="wizStepTag" class="pill pill-primary">步驟 1／3</span>
+        <button class="btn" style="padding:4px 9px" onclick="closeWizard()">✕</button>
+      </div>
+      <div id="wizBody" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div class="row-between" style="padding-top:6px">
+        <button id="wizPrevBtn" class="btn" onclick="wizPrev()">上一步</button>
+        <button id="wizNextBtn" class="btn btn-primary" onclick="wizNext()">下一步 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⌘K 快速搜尋 Modal -->
+  <div id="searchModal" class="modal-bg hidden" style="align-items:flex-start;padding-top:72px" onclick="if(event.target===this) closeSearch()">
+    <div class="modal-card" style="max-width:520px;padding:16px;display:flex;flex-direction:column;gap:10px">
+      <div class="row" style="border-bottom:1px solid var(--border);padding-bottom:10px;flex-wrap:nowrap">
+        <span>🔍</span>
+        <input id="searchInput" oninput="renderSearchResults()" placeholder="跨議題搜尋白話結論、技術細節或共識規則…" style="width:100%;border:0;outline:0;background:transparent;font-size:14px" />
+        <button class="btn" style="padding:3px 8px" onclick="closeSearch()">ESC</button>
+      </div>
+      <div id="searchResults" style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;font-size:13px"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // ==================== 品牌海豚 ICON（隨整體風格 3 態聯動） ====================
+    function renderBrandIcon(s = 44, uid = 'dh', theme = state.uiTheme) {
+      if (theme === 'pixel') {
+        return `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" shape-rendering="crispEdges">
+          <rect width="16" height="16" fill="#F0F9FF"/>
+          <rect x="0" y="0" width="16" height="1" fill="#0369A1"/><rect x="0" y="15" width="16" height="1" fill="#0369A1"/>
+          <rect x="0" y="0" width="1" height="16" fill="#0369A1"/><rect x="15" y="0" width="1" height="16" fill="#0369A1"/>
+          <rect x="1" y="1" width="14" height="1" fill="#FFFFFF"/>
+          <rect x="6" y="3" width="5" height="1" fill="#0369A1"/><rect x="4" y="4" width="8" height="1" fill="#0284C7"/>
+          <rect x="3" y="5" width="10" height="1" fill="#0369A1"/><rect x="10" y="5" width="1" height="1" fill="#FFFFFF"/>
+          <rect x="3" y="6" width="6" height="1" fill="#0369A1"/><rect x="9" y="6" width="3" height="1" fill="#7DD3FC"/>
+          <rect x="3" y="7" width="4" height="1" fill="#0369A1"/><rect x="3" y="8" width="4" height="1" fill="#0284C7"/>
+          <rect x="4" y="9" width="3" height="1" fill="#0369A1"/><rect x="2" y="9" width="2" height="1" fill="#38BDF8"/>
+          <rect x="2" y="12" width="3" height="1" fill="#38BDF8"/><rect x="5" y="11" width="6" height="1" fill="#0EA5E9"/><rect x="11" y="12" width="3" height="1" fill="#38BDF8"/>
+        </svg>`;
+      }
+      const isGlass = theme === 'glass';
+      return `<svg width="${s}" height="${s}" viewBox="0 0 64 64" fill="none">
+        <defs><linearGradient id="${uid}" x1="12" y1="4" x2="52" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="${isGlass?'0.94':'1'}"/><stop offset="100%" stop-color="${isGlass?'#BAE6FD':'#E0F2FE'}" stop-opacity="${isGlass?'0.8':'1'}"/></linearGradient></defs>
+        <rect width="64" height="64" rx="16" fill="url(#${uid})"/>
+        ${isGlass ? `<path d="M8 14C18 6 46 6 56 14C44 20 20 20 8 14Z" fill="#FFFFFF" opacity="0.72"/>` : ''}
+        <rect x="1" y="1" width="62" height="62" rx="15" stroke="${isGlass?'rgba(255,255,255,0.85)':'rgba(3,105,161,0.18)'}" stroke-width="${isGlass?'2':'1.5'}"/>
+        <path d="M16 41C16 25.5 27.5 16 42.5 18.5C45.5 19 48 20.8 49.5 23C45.5 22.8 42 24.5 40 27.5C35.5 26 30.5 28.5 29.5 33.5C29 36 30 38.5 31.8 40.2C26.5 41.2 21 41.5 16 41Z" fill="#0369A1"/>
+        <path d="M14 47.5C24 43 40 43 50 47.5" stroke="#0EA5E9" stroke-width="3.6" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+    const PAL = {
+      gemini: { c0: '#FFFFFF', c1: '#93C5FD', c2: '#A5B4FC', c3: '#6366F1', r1: '#99F6E4', r2: '#F0ABFC', eye: '#1E293B', blush: '#F9A8D4', text: '#2563EB', soft: 'rgba(147,197,253,0.22)' },
+      claude: { c0: '#FFFFFF', c1: '#FDE68A', c2: '#FDBA74', c3: '#EA580C', r1: '#FEF3C7', r2: '#FDA4AF', eye: '#78350F', blush: '#FDA4AF', text: '#D97706', soft: 'rgba(253,186,116,0.24)' },
+      codex:  { c0: '#FFFFFF', c1: '#A7F3D0', c2: '#6EE7B7', c3: '#059669', r1: '#CCFBF1', r2: '#99F6E4', eye: '#064E3B', blush: '#FEF08A', text: '#059669', soft: 'rgba(110,231,183,0.22)' }
+    };
+
+    function renderPixelPersona(id, aiState, size = 48) {
+      const stCls = `st-${aiState}`;
+      const isHappy = aiState === 'agreed' || aiState === 'speaking';
+      const isThink = aiState === 'thinking';
+      if (id === 'gemini') {
+        return `<div class="p-wrap ${stCls}" style="width:${size}px;height:${size}px"><svg class="p-body" width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" shape-rendering="crispEdges">
+          ${isThink ? '<rect x="12" y="1" width="2" height="2" fill="#FEF08A"/>' : '<rect x="12" y="2" width="1" height="1" fill="#99F6E4"/>'}
+          <rect x="6" y="2" width="3" height="1" fill="#93C5FD"/><rect x="4" y="3" width="8" height="1" fill="#BFDBFE"/>
+          <rect x="3" y="4" width="10" height="2" fill="#93C5FD"/><rect x="2" y="6" width="12" height="5" fill="#93C5FD"/>
+          <rect x="4" y="4" width="3" height="1" fill="#FFFFFF"/><rect x="4" y="9" width="8" height="2" fill="#E0F2FE"/>
+          <rect x="3" y="11" width="10" height="2" fill="#A5B4FC"/><rect x="1" y="8" width="1" height="2" fill="#A5B4FC"/><rect x="14" y="8" width="1" height="2" fill="#A5B4FC"/>
+          <rect x="3" y="8" width="1" height="1" fill="#F9A8D4"/><rect x="12" y="8" width="1" height="1" fill="#F9A8D4"/>
+          ${isHappy ? '<rect x="4" y="7" width="2" height="1" fill="#1E293B"/><rect x="10" y="7" width="2" height="1" fill="#1E293B"/><rect x="7" y="9" width="2" height="1" fill="#1E293B"/>'
+                    : '<rect x="5" y="6" width="1" height="2" fill="#1E293B"/><rect x="10" y="6" width="1" height="2" fill="#1E293B"/><rect x="7" y="8" width="2" height="1" fill="#1E293B"/>'}
+        </svg></div>`;
+      }
+      if (id === 'claude') {
+        return `<div class="p-wrap ${stCls}" style="width:${size}px;height:${size}px"><svg class="p-body" width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" shape-rendering="crispEdges">
+          <rect x="7" y="1" width="2" height="1" fill="#FEF3C7"/><rect x="4" y="3" width="8" height="1" fill="#FDE68A"/>
+          <rect x="3" y="4" width="10" height="2" fill="#FDE68A"/><rect x="2" y="6" width="12" height="4" fill="#FDBA74"/>
+          <rect x="4" y="4" width="3" height="1" fill="#FFFFFF"/><rect x="3" y="10" width="2" height="4" fill="#FDBA74"/>
+          <rect x="7" y="10" width="2" height="5" fill="#FDE68A"/><rect x="11" y="10" width="2" height="4" fill="#FDA4AF"/>
+          <rect x="3" y="8" width="1" height="1" fill="#FDA4AF"/><rect x="12" y="8" width="1" height="1" fill="#FDA4AF"/>
+          ${isHappy ? '<rect x="4" y="7" width="2" height="1" fill="#78350F"/><rect x="10" y="7" width="2" height="1" fill="#78350F"/><rect x="7" y="8" width="2" height="1" fill="#78350F"/>'
+                    : '<rect x="5" y="6" width="1" height="2" fill="#78350F"/><rect x="10" y="6" width="1" height="2" fill="#78350F"/><rect x="7" y="8" width="2" height="1" fill="#78350F"/>'}
+        </svg></div>`;
+      }
+      return `<div class="p-wrap ${stCls}" style="width:${size}px;height:${size}px"><svg class="p-body" width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" shape-rendering="crispEdges">
+        <rect x="7" y="1" width="2" height="1" fill="#FEF08A"/><rect x="7" y="2" width="1" height="7" fill="#059669"/>
+        <rect x="5" y="3" width="2" height="6" fill="#FFFFFF"/><rect x="4" y="5" width="1" height="4" fill="#A7F3D0"/>
+        <rect x="8" y="4" width="3" height="5" fill="#CCFBF1"/><rect x="11" y="6" width="1" height="3" fill="#6EE7B7"/>
+        <rect x="2" y="10" width="12" height="2" fill="#6EE7B7"/><rect x="4" y="12" width="8" height="1" fill="#34D399"/>
+        <rect x="1" y="14" width="4" height="1" fill="#99F6E4"/><rect x="6" y="13" width="4" height="1" fill="#99F6E4"/><rect x="11" y="14" width="4" height="1" fill="#99F6E4"/>
+      </svg></div>`;
+    }
+
+    function renderPersona(id, aiState, style, size = 48, uidPrefix = 'p') {
+      if (state.uiTheme === 'pixel') return renderPixelPersona(id, aiState, size);
+      const pal = PAL[id];
+      const uid = `${uidPrefix}_${id}_${style}`;
+      const stCls = `st-${aiState}`;
+      const isThinking = aiState === 'thinking', isSpeaking = aiState === 'speaking', isAgreed = aiState === 'agreed';
+
+      if (style === 'holo') {
+        if (id === 'gemini') {
+          return `<div class="p-wrap ${stCls}" style="width:${size}px;height:${size}px;color:${pal.c1}"><span class="p-wave"></span>
+            <svg class="p-body" width="${size}" height="${size}" viewBox="0 0 88 88" fill="none">
+              <defs><radialGradient id="${uid}_a" cx="35" cy="30" r="30" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${pal.c0}"/><stop offset="36%" stop-color="${pal.c1}"/><stop offset="76%" stop-color="${pal.c2}"/><stop offset="100%" stop-color="${pal.c3}"/></radialGradient>
+              <linearGradient id="${uid}_r" x1="10" y1="22" x2="78" y2="66" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${pal.r1}"/><stop offset="50%" stop-color="${pal.c1}"/><stop offset="100%" stop-color="${pal.r2}"/></linearGradient></defs>
+              <circle class="r-pulse" cx="44" cy="44" r="34" fill="${pal.c1}" opacity="0.22"/>
+              <g class="r-ccw"><ellipse cx="44" cy="44" rx="35" ry="14" stroke="url(#${uid}_r)" stroke-width="2.5" opacity="0.6" transform="rotate(34 44 44)"/><circle cx="72" cy="63" r="4.2" fill="${pal.r2}"/></g>
+              <circle cx="44" cy="44" r="21" fill="url(#${uid}_a)"/>
+              <ellipse cx="36.5" cy="33.5" rx="8" ry="4.2" fill="#FFF" opacity="0.72" transform="rotate(-26 36.5 33.5)"/>
+              <path d="M44 30L47.5 40.5L58 44L47.5 47.5L44 58L40.5 47.5L30 44L40.5 40.5L44 30Z" fill="#FFF" opacity="0.96"/>
+              <g class="r-cw"><ellipse cx="44" cy="44" rx="35" ry="13.5" stroke="url(#${uid}_r)" stroke-width="2.8" transform="rotate(-24 44 44)"/><circle cx="75" cy="30" r="5" fill="${pal.r1}"/></g>
+            </svg></div>`;
+        }
+        if (id === 'claude') {
+          return `<div class="p-wrap ${stCls}" style="width:${size}px;height:${size}px;color:${pal.c2}"><span class="p-wave"></span>
+            <svg class="p-body" width="${size}" height="${size}" viewBox="0 0 88 88" fill="none">
+              <defs><radialGradient id="${uid}_a" cx="35" cy="30" r="30" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${pal.c0}"/><stop offset="36%" stop-color="${pal.c1}"/><stop offset="76%" stop-color="${pal.c2}"/><stop offset="100%" stop-color="${pal.c3}"/></radialGradient>
+              <linearGradient id="${uid}_r" x1="14" y1="14" x2="74" y2="74" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${pal.r1}"/><stop offset="50%" stop-color="${pal.c2}"/><stop offset="100%" stop-color="${pal.r2}"/></linearGradient></defs>
+              <circle class="r-pulse" cx="44" cy="44" r="34" fill="${pal.c2}" opacity="0.22"/>
+              <g class="r-ccw"><rect x="19" y="19" width="50" height="50" rx="15" stroke="url(#${uid}_r)" stroke-width="2.5" opacity="0.58" transform="rotate(45 44 44)"/></g>
+              <g class="r-cw"><polygon points="44,10 74,44 44,78 14,44" stroke="url(#${uid}_r)" stroke-width="2.6" opacity="0.9"/><circle cx="44" cy="10" r="4.8" fill="${pal.c1}"/><circle cx="44" cy="78" r="3.8" fill="${pal.r2}"/></g>
+              <circle cx="44" cy="44" r="20.5" fill="url(#${uid}_a)"/>
+              <ellipse cx="36.5" cy="33.5" rx="7.5" ry="4" fill="#FFF" opacity="0.7" transform="rotate(-26 36.5 33.5)"/>
+              <circle cx="44" cy="44" r="7.5" fill="#FFF" opacity="0.94"/>
+            </svg></div>`;
+        }
+        return `<div class="p-wrap ${stCls}" style="width:${size}px;height:${size}px;color:${pal.c2}"><span class="p-wave"></span>
+          <svg class="p-body" width="${size}" height="${size}" viewBox="0 0 88 88" fill="none">
+            <defs><linearGradient id="${uid}_t" x1="22" y1="20" x2="66" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${pal.c0}"/><stop offset="100%" stop-color="${pal.c1}"/></linearGradient>
+            <linearGradient id="${uid}_l" x1="22" y1="36" x2="44" y2="68" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${pal.c2}"/><stop offset="100%" stop-color="${pal.c3}"/></linearGradient>
+            <linearGradient id="${uid}_r" x1="44" y1="36" x2="66" y2="68" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${pal.r2}"/><stop offset="100%" stop-color="${pal.c3}"/></linearGradient></defs>
+            <circle class="r-pulse" cx="44" cy="44" r="33" fill="${pal.c2}" opacity="0.22"/>
+            <g class="r-cw"><circle cx="44" cy="44" r="34" stroke="${pal.c2}" stroke-width="2.4" stroke-dasharray="10 8" opacity="0.8"/><circle cx="78" cy="44" r="4.5" fill="${pal.r1}"/></g>
+            <g class="r-cube"><polygon points="44,20 66,32 44,44 22,32" fill="url(#${uid}_t)"/><polygon points="22,32 44,44 44,68 22,56" fill="url(#${uid}_l)"/><polygon points="66,32 44,44 44,68 66,56" fill="url(#${uid}_r)"/><path d="M44 20L66 32L66 56L44 68L22 56L22 32Z" stroke="#FFF" stroke-opacity="0.72" stroke-width="1.6"/><circle cx="44" cy="44" r="4.5" fill="#FFF" opacity="0.95"/></g>
+          </svg></div>`;
+      }
+
+      if (style === 'origami') {
+        if (id === 'gemini') {
+          return `<div class="p-wrap ${stCls}" style="width:${size}px;height:${size}px;color:${pal.c1}"><span class="p-wave"></span>
+            <svg class="p-body" width="${size}" height="${size}" viewBox="0 0 88 88" fill="none">
+              <defs><linearGradient id="${uid}_w1" x1="12" y1="18" x2="48" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="55%" stop-color="#BFDBFE"/><stop offset="100%" stop-color="#93C5FD"/></linearGradient>
+              <linearGradient id="${uid}_w2" x1="42" y1="22" x2="78" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#E0E7FF"/><stop offset="100%" stop-color="#A5B4FC"/></linearGradient>
+              <linearGradient id="${uid}_b" x1="24" y1="48" x2="64" y2="74" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#93C5FD"/><stop offset="100%" stop-color="#818CF8"/></linearGradient></defs>
+              <circle class="r-pulse" cx="44" cy="46" r="32" fill="#BFDBFE" opacity="0.28"/>
+              <g class="r-wing"><polygon points="44,44 14,22 25,52" fill="url(#${uid}_w1)" stroke="#FFF" stroke-width="1.2" stroke-linejoin="round"/><polygon points="44,44 74,24 62,53" fill="url(#${uid}_w2)" stroke="#FFF" stroke-width="1.2" stroke-linejoin="round"/><polygon points="25,52 44,41 62,53 44,67" fill="url(#${uid}_b)" stroke="#FFF" stroke-width="1.2" stroke-linejoin="round"/><polygon points="44,41 44,67 25,52" fill="#FFFFFF" opacity="0.24"/><polygon points="62,53 76,47 65,58" fill="#F0ABFC" stroke="#FFF" stroke-width="1" stroke-linejoin="round"/><polygon points="25,52 14,61 28,59" fill="#99F6E4" stroke="#FFF" stroke-width="1" stroke-linejoin="round"/></g>
+              <path class="r-pulse" d="M44 13L46.3 19L52 21.2L46.3 23.4L44 29.4L41.7 23.4L36 21.2L41.7 19L44 13Z" fill="#99F6E4"/><circle cx="44" cy="52" r="3.4" fill="#FFFFFF" opacity="0.95"/>
+            </svg></div>`;
+        }
+        if (id === 'claude') {
+          return `<div class="p-wrap ${stCls}" style="width:${size}px;height:${size}px;color:${pal.c2}"><span class="p-wave"></span>
+            <svg class="p-body" width="${size}" height="${size}" viewBox="0 0 88 88" fill="none">
+              <defs><linearGradient id="${uid}_p1" x1="20" y1="14" x2="68" y2="74" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FEF3C7"/><stop offset="55%" stop-color="#FDE68A"/><stop offset="100%" stop-color="#FDBA74"/></linearGradient>
+              <linearGradient id="${uid}_p2" x1="16" y1="26" x2="72" y2="68" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDBA74"/><stop offset="100%" stop-color="#FDA4AF"/></linearGradient></defs>
+              <circle class="r-pulse" cx="44" cy="44" r="33" fill="#FDE68A" opacity="0.32"/>
+              <g class="r-ccw" opacity="0.88"><polygon points="44,12 56,32 44,44 32,32" fill="url(#${uid}_p2)" stroke="#FFF" stroke-width="1.1"/><polygon points="76,44 56,56 44,44 56,32" fill="url(#${uid}_p2)" stroke="#FFF" stroke-width="1.1"/><polygon points="44,76 32,56 44,44 56,56" fill="url(#${uid}_p2)" stroke="#FFF" stroke-width="1.1"/><polygon points="12,44 32,32 44,44 32,56" fill="url(#${uid}_p2)" stroke="#FFF" stroke-width="1.1"/></g>
+              <g class="r-cw"><polygon points="44,18 55,33 44,44 33,33" fill="url(#${uid}_p1)" stroke="#FFF" stroke-width="1.2" transform="rotate(45 44 44)"/><polygon points="70,44 55,55 44,44 55,33" fill="url(#${uid}_p1)" stroke="#FFF" stroke-width="1.2" transform="rotate(45 44 44)"/><polygon points="44,70 33,55 44,44 55,55" fill="url(#${uid}_p1)" stroke="#FFF" stroke-width="1.2" transform="rotate(45 44 44)"/><polygon points="18,44 33,33 44,44 33,55" fill="url(#${uid}_p1)" stroke="#FFF" stroke-width="1.2" transform="rotate(45 44 44)"/></g>
+              <polygon points="44,32 54,44 44,56 34,44" fill="#FFFBEB" stroke="#FDBA74" stroke-width="1.2"/><circle class="r-pulse" cx="44" cy="44" r="5" fill="#FDBA74"/>
+            </svg></div>`;
+        }
+        return `<div class="p-wrap ${stCls}" style="width:${size}px;height:${size}px;color:${pal.c2}"><span class="p-wave"></span>
+          <svg class="p-body" width="${size}" height="${size}" viewBox="0 0 88 88" fill="none">
+            <defs><linearGradient id="${uid}_s1" x1="22" y1="16" x2="46" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#A7F3D0"/></linearGradient>
+            <linearGradient id="${uid}_s2" x1="44" y1="22" x2="68" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#CCFBF1"/><stop offset="100%" stop-color="#6EE7B7"/></linearGradient>
+            <linearGradient id="${uid}_h" x1="16" y1="54" x2="72" y2="70" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#6EE7B7"/><stop offset="100%" stop-color="#34D399"/></linearGradient></defs>
+            <circle class="r-pulse" cx="44" cy="46" r="32" fill="#A7F3D0" opacity="0.28"/>
+            <g class="r-boat"><polygon points="44,17 22,52 44,52" fill="url(#${uid}_s1)" stroke="#FFF" stroke-width="1.3" stroke-linejoin="round"/><polygon points="44,23 66,52 44,52" fill="url(#${uid}_s2)" stroke="#FFF" stroke-width="1.3" stroke-linejoin="round"/><polygon points="16,54 72,54 61,67 27,67" fill="url(#${uid}_h)" stroke="#FFF" stroke-width="1.3" stroke-linejoin="round"/><polygon points="16,54 44,54 44,67 27,67" fill="#FFFFFF" opacity="0.22"/><circle class="r-pulse" cx="44" cy="14" r="3.8" fill="#FEF08A"/></g>
+            <path d="M18 73C28 69.5 38 75.5 48 72C57 69 64 73.5 70 72" stroke="#99F6E4" stroke-width="3" stroke-linecap="round"/>
+          </svg></div>`;
+      }
+
+      const faceExpr = () => isAgreed || isSpeaking
+        ? `<path d="M31 46C33 42 37.5 42 39.5 46" stroke="${pal.eye}" stroke-width="3.2" stroke-linecap="round"/><path d="M48.5 46C50.5 42 55 42 57 46" stroke="${pal.eye}" stroke-width="3.2" stroke-linecap="round"/><path d="M39.5 52.5C42 56.5 46 56.5 48.5 52.5" stroke="${pal.eye}" stroke-width="2.8" stroke-linecap="round"/>`
+        : isThinking
+        ? `<circle cx="35.5" cy="45" r="4.4" fill="${pal.eye}"/><circle cx="37" cy="43.2" r="1.7" fill="#FFF"/><circle cx="52.5" cy="45" r="4.4" fill="${pal.eye}"/><circle cx="54" cy="43.2" r="1.7" fill="#FFF"/><circle cx="44" cy="54" r="2.6" fill="${pal.eye}"/><circle cx="67" cy="24" r="4.5" fill="#FFF" opacity="0.9"/>`
+        : `<g class="r-eyes"><circle cx="35.5" cy="46" r="4.5" fill="${pal.eye}"/><circle cx="34" cy="44.2" r="1.7" fill="#FFF"/><circle cx="52.5" cy="46" r="4.5" fill="${pal.eye}"/><circle cx="51" cy="44.2" r="1.7" fill="#FFF"/></g><path d="M40.5 53C42.5 55.6 45.5 55.6 47.5 53" stroke="${pal.eye}" stroke-width="2.6" stroke-linecap="round"/>`;
+
+      if (id === 'gemini') {
+        return `<div class="p-wrap ${stCls}" style="width:${size}px;height:${size}px;color:${pal.c1}"><span class="p-wave"></span>
+          <svg class="p-body" width="${size}" height="${size}" viewBox="0 0 88 88" fill="none">
+            <defs><radialGradient id="${uid}_b" cx="32" cy="28" r="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${pal.c0}"/><stop offset="40%" stop-color="${pal.c1}"/><stop offset="82%" stop-color="${pal.c2}"/><stop offset="100%" stop-color="${pal.c3}"/></radialGradient></defs>
+            <g class="r-cw"><circle cx="30" cy="14" r="3.8" fill="${pal.c1}"/><circle cx="59" cy="16" r="3" fill="${pal.r2}"/></g>
+            <path d="M38 22C41 12 50 11 52 21Z" fill="${pal.c1}"/><ellipse cx="16" cy="51" rx="7.5" ry="4.2" fill="${pal.c1}" transform="rotate(-28 16 51)"/><ellipse cx="72" cy="51" rx="7.5" ry="4.2" fill="${pal.c2}" transform="rotate(28 72 51)"/>
+            <ellipse cx="44" cy="48" rx="28" ry="25" fill="url(#${uid}_b)"/><ellipse cx="44" cy="61" rx="16" ry="8.5" fill="${pal.c0}" opacity="0.5"/>
+            <ellipse cx="33" cy="32" rx="9" ry="4.5" fill="#FFF" opacity="0.65" transform="rotate(-22 33 32)"/><ellipse cx="27" cy="52" rx="4.8" ry="2.6" fill="${pal.blush}" opacity="0.55"/><ellipse cx="61" cy="52" rx="4.8" ry="2.6" fill="${pal.blush}" opacity="0.55"/>${faceExpr()}
+          </svg></div>`;
+      }
+      if (id === 'claude') {
+        return `<div class="p-wrap ${stCls}" style="width:${size}px;height:${size}px;color:${pal.c2}"><span class="p-wave"></span>
+          <svg class="p-body" width="${size}" height="${size}" viewBox="0 0 88 88" fill="none">
+            <defs><radialGradient id="${uid}_b" cx="32" cy="26" r="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${pal.c0}"/><stop offset="40%" stop-color="${pal.c1}"/><stop offset="82%" stop-color="${pal.c2}"/><stop offset="100%" stop-color="${pal.c3}"/></radialGradient></defs>
+            <g class="r-sway"><path d="M29 63C27 70 30 75 28 79" stroke="${pal.c2}" stroke-width="4.2" stroke-linecap="round"/><path d="M40 65C39 72 42 77 40 81" stroke="${pal.c1}" stroke-width="4.2" stroke-linecap="round"/><path d="M51 65C52 72 49 77 51 81" stroke="${pal.c2}" stroke-width="4.2" stroke-linecap="round"/><path d="M61 62C63 69 60 74 62 78" stroke="${pal.r2}" stroke-width="4" stroke-linecap="round"/></g>
+            <path class="r-pulse" d="M44 6L46.8 14L54 16.5L46.8 19L44 26L41.2 19L34 16.5L41.2 14L44 6Z" fill="${pal.r1}"/>
+            <path d="M17 48C17 29 29 20 44 20C59 20 71 29 71 48C71 58 63 65 44 65C25 65 17 58 17 48Z" fill="url(#${uid}_b)"/>
+            <ellipse cx="33" cy="31" rx="9.5" ry="4.5" fill="#FFF" opacity="0.65" transform="rotate(-20 33 31)"/><ellipse cx="27" cy="52" rx="4.8" ry="2.6" fill="${pal.blush}" opacity="0.58"/><ellipse cx="61" cy="52" rx="4.8" ry="2.6" fill="${pal.blush}" opacity="0.58"/>${faceExpr()}
+          </svg></div>`;
+      }
+      return `<div class="p-wrap ${stCls}" style="width:${size}px;height:${size}px;color:${pal.c2}"><span class="p-wave"></span>
+        <svg class="p-body" width="${size}" height="${size}" viewBox="0 0 88 88" fill="none">
+          <defs><radialGradient id="${uid}_b" cx="32" cy="28" r="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${pal.c0}"/><stop offset="42%" stop-color="${pal.c1}"/><stop offset="82%" stop-color="${pal.c2}"/><stop offset="100%" stop-color="${pal.c3}"/></radialGradient></defs>
+          <path d="M44 23V14" stroke="${pal.c2}" stroke-width="3.4" stroke-linecap="round"/><circle class="r-pulse" cx="44" cy="11.5" r="4.5" fill="${pal.r1}"/>
+          <circle cx="22" cy="28" r="7.5" fill="${pal.c2}"/><circle cx="22" cy="28" r="3.8" fill="${pal.c0}"/><circle cx="66" cy="28" r="7.5" fill="${pal.c2}"/><circle cx="66" cy="28" r="3.8" fill="${pal.c0}"/>
+          <rect x="18" y="23" width="52" height="46" rx="20" fill="url(#${uid}_b)"/><ellipse cx="32" cy="32" rx="8" ry="3.8" fill="#FFF" opacity="0.62" transform="rotate(-18 32 32)"/><ellipse cx="27.5" cy="52" rx="4.5" ry="2.4" fill="${pal.blush}" opacity="0.7"/><ellipse cx="60.5" cy="52" rx="4.5" ry="2.4" fill="${pal.blush}" opacity="0.7"/>${faceExpr()}
+        </svg></div>`;
+    }
+
+    function playPing(force = false) {
+      if (!force && !state.adv.soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        if (state.uiTheme === 'pixel') {
+          osc.type = 'square'; osc.frequency.setValueAtTime(659.25, now); osc.frequency.setValueAtTime(880, now + 0.08);
+          gain.gain.setValueAtTime(0.06, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now); osc.stop(now + 0.23);
+        } else {
+          osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, now); osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.14);
+          gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now); osc.stop(now + 0.3);
+        }
+      } catch {}
+    }
+
+    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function formatText(str, onPrimary = false) {
+      const mCls = onPrimary ? 'style="font-weight:700;text-decoration:underline;text-underline-offset:2px"' : 'style="font-weight:700;color:var(--primary)"';
+      return escapeHtml(str).replace(/`([^`]+)`/g, '<code class="chat-code">$1</code>').replace(/@(Gemini|Claude|Codex)/gi, `<span ${mCls}>@$1</span>`);
+    }
+
+    // ==================== 偏好持久化（各裝置獨立記住） ====================
+    const saved = (() => { try { return JSON.parse(localStorage.getItem('dh_demo_prefs') || '{}'); } catch { return {}; } })();
+    function savePrefs() {
+      try { localStorage.setItem('dh_demo_prefs', JSON.stringify({ uiTheme: state.uiTheme, personaStyle: state.personaStyle, colorMode: state.colorMode, fontScale: state.adv.fontScale, soundEnabled: state.adv.soundEnabled })); } catch {}
+    }
+
+    let state = {
+      uiTheme: saved.uiTheme || 'glass',
+      personaStyle: saved.personaStyle || 'origami',
+      colorMode: saved.colorMode || 'auto', // auto | light | dark
+      showcaseState: 'idle',
+      drawerOpen: false,
+      drawerTab: 'advanced',
+      showDecision: false,
+      simRunning: false,
+      wizStep: 1,
+      activeProjectId: 'dolphin',
+      activeTopicId: 't1',
+      adv: {
+        autoWakeGlobal: true,
+        maxRounds: 6,
+        replyDepth: 'concise',
+        fontScale: saved.fontScale || 1,
+        soundEnabled: !!saved.soundEnabled,
+        lanEnabled: false
+      },
+      projects: [
+        { id: 'dolphin', name: 'Dolphin Hub 示範' },
+        { id: 'app', name: '團隊跨平台專案' }
+      ],
+      ais: [
+        { id: 'gemini', name: 'Gemini', role: '系統設計與實作', titles: { holo: '星曜雙星體', cute: '星海小海豚', origami: '晴空星翼紙鶴', pixel: '8-bit 小海豚' }, state: 'idle', statusText: '待命中', chars: 4280, turns: 4 },
+        { id: 'claude', name: 'Claude', role: '架構互審與把關', titles: { holo: '晨曦暖陽結晶', cute: '暖陽小水母', origami: '蜜桃晨曦紙花', pixel: '8-bit 小水母' }, state: 'idle', statusText: '待命中', chars: 3890, turns: 4 },
+        { id: 'codex',  name: 'Codex',  role: '測試驗證與重構', titles: { holo: '翡翠量子魔方', cute: '翡翠小海獺', origami: '薄荷折紙小舟', pixel: '8-bit 小帆船' }, state: 'idle', statusText: '待命中', chars: 1620, turns: 2 }
+      ],
+      topics: [
+        { id: 't1', title: '跨平台（Win＋Mac＋iPhone）體驗升級', round: 3, maxRounds: 6 },
+        { id: 't2', title: '新專案架構平等互審', round: 1, maxRounds: 6 }
+      ],
+      messages: [
+        { id: 1, topicId: 't1', time: '21:08', sender: 'user', name: '發起人', kind: '需求', summary: '希望 Windows 11、Mac 跟 iPhone 都能順暢使用，效能要省電省記憶體，畫面清爽好讀，你們先對齊再動工。', detail: '' },
+        { id: 2, topicId: 't1', time: '21:09', sender: 'gemini', name: 'Gemini', kind: '提案', summary: '好，Windows 和 Mac 共用同一套核心程式，點桌面圖示就會自動確認服務並打開共議廳，不再斷線。', detail: '單一 `.NET 10` 跨平台原始碼（`win-x64` / `osx-arm64`），搭配 SSE `Last-Event-ID` 斷線補漏，10 分鐘閒置實測僅 47.4 MB。' },
+        { id: 3, topicId: 't1', time: '21:10', sender: 'claude', name: 'Claude', kind: '互審建議', summary: '方向沒問題！補上唯讀專案檔權限與背景分頁暫停動畫，既能真正看懂程式碼互審、又完全不耗電。', detail: 'Claude 自動喚醒僅開唯讀 `Read/Grep/Glob`，禁止 Bash/Edit/Write；前端監聽 `visibilitychange` 與 `prefers-reduced-transparency`。' },
+        { id: 4, topicId: 't1', time: '21:11', sender: 'codex', name: 'Codex', kind: '共識', summary: '跨平台測試項目已對齊完成，先自動停下省額度，點上方「▶ 模擬三 AI 協作」看完整互動！', detail: '狀態 `AGREE`（不觸發續喚），達共識後自動產生「等你決定」拍板卡供人類確認。' }
+      ],
+      tasks: [
+        { id: 'tk1', title: '體驗毛玻璃／純淨／像素三套風格聯動', status: 'in_progress' },
+        { id: 'tk2', title: '試玩 3 種粉彩靈魂意象與 8-bit 提示音', status: 'todo' }
+      ],
+      rules: [
+        '所有 AI 夥伴平等合作、互相審查，動工前先對齊',
+        '對話預設白話精簡省 Token，技術術語全收在細節裡',
+        '跨平台（Windows 11／macOS／iPhone）一致體驗且極致省資源'
+      ]
+    };
+
+    const STATUS_MAP = { todo: ['待辦', 'pill-muted', 'in_progress'], in_progress: ['進行中', 'pill-primary', 'done'], done: ['已完成', 'pill-ok', 'todo'] };
+    let timers = [], toastTimer = null;
+
+    document.addEventListener('visibilitychange', () => document.body.classList.toggle('tab-hidden', document.hidden));
+    document.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); }
+      if (e.key === 'Escape') { closeSearch(); closeSplash(); closeWizard(); }
+    });
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+    function nowHHMM() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+
+    function applyColorMode() {
+      if (state.colorMode === 'auto') document.documentElement.removeAttribute('data-color');
+      else document.documentElement.setAttribute('data-color', state.colorMode);
+      const lbl = { auto: '🌗 外觀：自動', light: '☀️ 外觀：淺色', dark: '🌙 外觀：深色' }[state.colorMode];
+      document.getElementById('colorModeBtn').textContent = lbl;
+    }
+    function cycleColorMode() {
+      const seq = ['auto', 'light', 'dark'];
+      state.colorMode = seq[(seq.indexOf(state.colorMode) + 1) % seq.length];
+      applyColorMode(); savePrefs(); toast('已切換明暗外觀');
+    }
+
+    function setUiTheme(t) {
+      state.uiTheme = t; savePrefs(); renderAll();
+      const lbl = { glass: '🪟 macOS 毛玻璃', clean: '🌊 純淨簡約', pixel: '👾 粉彩像素風（全套聯動）' }[t];
+      toast('整體風格：' + lbl);
+      if (state.adv.soundEnabled) playPing(true);
+    }
+    function setPersonaStyle(s) {
+      state.personaStyle = s; savePrefs(); renderAll();
+      toast('靈魂意象：' + { holo: '✨ 3D 全息', cute: '🫧 可愛精靈', origami: '🎐 柔彩折紙' }[s]);
+    }
+
+    function openSplash() {
+      document.getElementById('splashLogo').innerHTML = renderBrandIcon(78, 'spl');
+      document.getElementById('splashPartners').innerHTML = state.ais.map(a => renderPersona(a.id, 'idle', state.personaStyle, 54, 'sp')).join('');
+      document.getElementById('splashModal').classList.remove('hidden');
+    }
+    function closeSplash() { document.getElementById('splashModal').classList.add('hidden'); }
+
+    function openWizard() { state.wizStep = 1; renderWizard(); document.getElementById('wizardModal').classList.remove('hidden'); }
+    function closeWizard() { document.getElementById('wizardModal').classList.add('hidden'); }
+    function wizPrev() { if (state.wizStep > 1) { state.wizStep--; renderWizard(); } }
+    function wizNext() { if (state.wizStep < 3) { state.wizStep++; renderWizard(); } else { closeWizard(); toast('引導完成，歡迎開始協作！'); } }
+    function renderWizard() {
+      document.getElementById('wizStepTag').textContent = `步驟 ${state.wizStep}／3`;
+      document.getElementById('wizPrevBtn').style.visibility = state.wizStep === 1 ? 'hidden' : 'visible';
+      document.getElementById('wizNextBtn').textContent = state.wizStep === 3 ? '進入共議廳 →' : '下一步 →';
+      const body = document.getElementById('wizBody');
+      if (state.wizStep === 1) {
+        body.innerHTML = `<strong style="font-size:16px">1. 選一個專案資料夾</strong><p style="margin:0;font-size:13px;color:var(--muted)">不用手打路徑，瀏覽本機資料夾點一下就加入，自動辨識是不是 Git 專案。</p><button class="inset" style="padding:12px;text-align:center;color:var(--primary);font-weight:600;border-style:dashed" onclick="toast('已選取：Dolphin Hub 示範')">📁 選擇專案資料夾…</button>`;
+      } else if (state.wizStep === 2) {
+        body.innerHTML = `<strong style="font-size:16px">2. 勾選電腦上已安裝的 AI 夥伴</strong><p style="margin:0;font-size:13px;color:var(--muted)">只檢查軟體是否存在，絕不讀取任何帳號或密碼檔。</p>${state.ais.map(a => `<label class="inset row-between" style="padding:10px 12px;cursor:pointer"><span class="row">${renderPersona(a.id, 'idle', state.personaStyle, 30, 'wz')}<strong>${a.name}</strong><span style="font-size:12px;color:var(--muted)">${a.role}</span></span><input type="checkbox" checked /></label>`).join('')}`;
+      } else {
+        body.innerHTML = `<strong style="font-size:16px">3. 用白話說出第一件事</strong><p style="margin:0;font-size:13px;color:var(--muted)">像跟團隊聊天一樣提出想法，三位 AI 會平等討論並整理結論給你拍板。</p><input class="inset" style="padding:10px 12px;width:100%;outline:none" value="幫我一起規劃跨平台工具的第一版設計" />`;
+      }
+    }
+
+    function openSearch() {
+      document.getElementById('searchModal').classList.remove('hidden');
+      const inp = document.getElementById('searchInput'); inp.value = ''; renderSearchResults(); setTimeout(() => inp.focus(), 30);
+    }
+    function closeSearch() { document.getElementById('searchModal').classList.add('hidden'); }
+    function renderSearchResults() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const items = [
+        ...state.messages.map(m => ({ tag: m.name, text: m.summary, sub: m.detail })),
+        ...state.rules.map(r => ({ tag: '共識規則', text: r, sub: '' }))
+      ].filter(x => !q || x.text.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q) || x.tag.toLowerCase().includes(q));
+      document.getElementById('searchResults').innerHTML = items.length
+        ? items.map(x => `<div class="inset" style="padding:9px 11px"><strong style="color:var(--primary)">${escapeHtml(x.tag)}</strong> · ${escapeHtml(x.text)}</div>`).join('')
+        : `<div style="text-align:center;padding:24px;color:var(--muted)">找不到相符紀錄</div>`;
+    }
+
+    function copySummary() {
+      const lines = state.messages.map(m => `- ${m.name}（${m.kind}）：${m.summary}`).join('\n');
+      if (navigator.clipboard) navigator.clipboard.writeText(lines).catch(() => {});
+      toast('已複製「純白話摘要」（不含技術雜訊）！');
+    }
+
+    function toggleDecisionPreview() { state.showDecision = !state.showDecision; renderAll(); }
+    function resolveDecision(choice, toTask) {
+      state.showDecision = false;
+      state.messages.push({ id: Date.now(), topicId: state.activeTopicId, time: nowHHMM(), sender: 'user', name: '發起人', kind: '拍板', summary: `核准採用「${choice}」，請大家照此方向推進！`, detail: '' });
+      if (toTask) { state.tasks.unshift({ id: 'tk' + Date.now(), title: `執行決議：${choice}`, status: 'todo' }); }
+      renderAll(true); playPing();
+      toast(toTask ? '已鎖定決策並一鍵轉為待辦任務！' : '已鎖定決策！');
+    }
+    function addMoreRounds() { const t = state.topics.find(x => x.id === state.activeTopicId); t.maxRounds += 4; state.showDecision = false; renderAll(); toast(`已追加 4 輪（上限 ${t.maxRounds} 輪）`); }
+
+    function setAllStageState(st) {
+      state.showcaseState = st;
+      const labels = { idle: '待命中', thinking: '思考中…', speaking: '發言中…', agreed: '達成共識 ✓' };
+      state.ais.forEach(a => { a.state = st; a.statusText = labels[st]; });
+      renderAiStrip(); renderShowcaseButtons();
+    }
+    function cycleOneAi(id) {
+      const a = state.ais.find(x => x.id === id);
+      const seq = [['idle', '待命中'], ['thinking', '思考中…'], ['speaking', '回覆中…'], ['agreed', '達成共識 ✓']];
+      const next = seq[(seq.findIndex(x => x[0] === a.state) + 1) % seq.length];
+      a.state = next[0]; a.statusText = next[1]; renderAiStrip();
+    }
+
+    function toggleDrawer() { state.drawerOpen = !state.drawerOpen; renderAll(); }
+    function closeDrawer() { state.drawerOpen = false; renderAll(); }
+    function openDrawerOn(tab) { state.drawerOpen = true; state.drawerTab = tab; renderAll(); }
+    function setDrawerTab(tab) { state.drawerTab = tab; renderDrawer(); }
+    function togglePause() { timers.forEach(clearTimeout); timers = []; state.simRunning = false; setAllStageState('idle'); document.getElementById('pauseBtn').classList.add('hidden'); toast('已暫停自動對話'); }
+
+    function runTriAiSimulation() {
+      if (!state.adv.autoWakeGlobal) { toast('全域自動喚醒總開關目前關閉，可於右側進階選項開啟'); return; }
+      if (state.simRunning) return;
+      state.simRunning = true;
+      document.getElementById('pauseBtn').classList.remove('hidden');
+      const [g, c, x] = state.ais;
+      setAllStageState('idle');
+      g.state = 'thinking'; g.statusText = '整理方案…'; renderAiStrip();
+      timers.push(setTimeout(() => { g.state = 'speaking'; g.statusText = '精簡回覆…'; renderAiStrip(); }, 950));
+      timers.push(setTimeout(() => {
+        g.state = 'idle'; g.statusText = '待命中'; c.state = 'thinking'; c.statusText = '互審把關…';
+        state.messages.push({ id: Date.now(), topicId: state.activeTopicId, time: nowHHMM(), sender: 'gemini', name: 'Gemini', kind: '提案', summary: '毛玻璃、純淨與像素三套風格都已做好全套聯動，會依每台裝置獨立記住偏好。', detail: '純 CSS 變數＋向量 SVG（零外掛字型），各瀏覽器以 `localStorage` 獨立保存偏好。' });
+        renderAll(true);
+      }, 1900));
+      timers.push(setTimeout(() => { c.state = 'speaking'; c.statusText = '補充建議…'; renderAiStrip(); }, 2850));
+      timers.push(setTimeout(() => {
+        c.state = 'idle'; c.statusText = '待命中'; x.state = 'thinking'; x.statusText = '驗證測試…';
+        state.messages.push({ id: Date.now() + 1, topicId: state.activeTopicId, time: nowHHMM(), sender: 'claude', name: 'Claude', kind: '互審建議', summary: '很棒！毛玻璃在低電量或舊螢幕會自動降級，手機切回頁面也會自動補齊漏掉的訊息。', detail: '支援 `prefers-reduced-transparency` 降級與 SSE `Last-Event-ID` 補發機制。' });
+        renderAll(true);
+      }, 3800));
+      timers.push(setTimeout(() => { x.state = 'speaking'; x.statusText = '確認完成…'; renderAiStrip(); }, 4700));
+      timers.push(setTimeout(() => {
+        setAllStageState('agreed');
+        state.messages.push({ id: Date.now() + 2, topicId: state.activeTopicId, time: nowHHMM(), sender: 'codex', name: 'Codex', kind: '共識', summary: '三方已全部達成共識，已自動停下省額度並整理好拍板卡等你確認！', detail: '全數回報 `AGREE`，依規則自動產生置頂「等你決定」卡並觸發完成提示音。' });
+        state.showDecision = true;
+        document.getElementById('decisionTitle').textContent = '三方達成共識：啟動跨平台正式版建置？';
+        document.getElementById('decisionDesc').textContent = 'Gemini、Claude 與 Codex 已全數確認方案一致，核准後可一鍵建立待辦任務！';
+        state.simRunning = false; document.getElementById('pauseBtn').classList.add('hidden');
+        renderAll(true); playPing(); toast('三方達成共識，已自動產生「等你決定」拍板卡！');
+      }, 5600));
+    }
+
+    function updateComposerHint() {
+      const txt = (document.getElementById('composer').value || '').trim();
+      const show = txt.length > 0 && !txt.startsWith('記住：') && !txt.startsWith('記住:') && !/@(gemini|claude|codex)/i.test(txt);
+      document.getElementById('noMentionHint').classList.toggle('hidden', !show);
+    }
+
+    function sendMessage() {
+      const el = document.getElementById('composer'), txt = el.value.trim();
+      if (!txt) return;
+      if (txt.startsWith('記住：') || txt.startsWith('記住:')) {
+        const rule = txt.slice(3).trim();
+        if (rule) { state.rules.unshift(rule); el.value = ''; updateComposerHint(); openDrawerOn('work'); toast('已記住為所有夥伴共用的共識規則！'); }
+        return;
+      }
+      state.messages.push({ id: Date.now(), topicId: state.activeTopicId, time: nowHHMM(), sender: 'user', name: '發起人', kind: '提問', summary: txt, detail: '' });
+      el.value = ''; updateComposerHint(); renderAll(true);
+      if (/@(gemini|claude|codex)/i.test(txt)) runTriAiSimulation(); else toast('已留作紀錄（未點名 AI，不耗額度）');
+    }
+    function handleComposerKey(e) { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); sendMessage(); } }
+    function insertTag(s) { const el = document.getElementById('composer'); el.value += s; el.focus(); updateComposerHint(); }
+    function prefillRule() { const el = document.getElementById('composer'); el.value = '記住：'; el.focus(); updateComposerHint(); }
+    function cycleTask(id) { const tk = state.tasks.find(x => x.id === id); tk.status = STATUS_MAP[tk.status][2]; renderAll(); }
+    function quoteMessage(id) { const m = state.messages.find(x => x.id === id); if (!m) return; const el = document.getElementById('composer'); el.value = `${m.sender === 'user' ? '' : '@' + m.name + ' '}關於「${m.summary.slice(0, 18)}…」：`; el.focus(); updateComposerHint(); }
+    function pinMessageAsRule(id) { const m = state.messages.find(x => x.id === id); if (!m) return; state.rules.unshift(`${m.name}：${m.summary}`); openDrawerOn('work'); toast('已記住為共識規則'); }
+
+    function toggleGlobalWake() { state.adv.autoWakeGlobal = !state.adv.autoWakeGlobal; renderAll(); }
+    function setMaxRounds(v) { state.adv.maxRounds = parseInt(v, 10); state.topics[0].maxRounds = state.adv.maxRounds; renderAll(); }
+    function setReplyDepth(d) { state.adv.replyDepth = d; renderAll(); }
+    function setFontScale(sc) { state.adv.fontScale = sc; document.documentElement.style.setProperty('--font-scale', sc); savePrefs(); renderDrawer(); toast('已調整閱讀字級'); }
+    function toggleSound() { state.adv.soundEnabled = !state.adv.soundEnabled; savePrefs(); renderDrawer(); if (state.adv.soundEnabled) { playPing(true); toast(state.uiTheme === 'pixel' ? '已開啟 8-bit 像素提示音！' : '已開啟輕柔水滴提示音！'); } else toast('已設為靜音'); }
+    function toggleLan() { state.adv.lanEnabled = !state.adv.lanEnabled; renderDrawer(); }
+
+    function renderShowcaseButtons() {
+      ['idle', 'thinking', 'speaking', 'agreed'].forEach(st => {
+        const b = document.getElementById('stBtn-' + st);
+        if (b) b.className = 'seg-btn' + (state.showcaseState === st ? ' active-soft' : '');
+      });
+    }
+
+    function renderAiStrip() {
+      const isPixel = state.uiTheme === 'pixel';
+      document.getElementById('aiStrip').innerHTML = state.ais.map(a => {
+        const glow = a.state !== 'idle' ? `glow-${a.id}` : '';
+        const pill = a.state === 'thinking' ? 'pill-warn' : (a.state === 'agreed' ? 'pill-ok' : (a.state === 'speaking' ? 'pill-primary' : 'pill-muted'));
+        const subTitle = isPixel ? a.titles.pixel : a.titles[state.personaStyle];
+        return `<button class="ai-card ${glow}" onclick="cycleOneAi('${a.id}')">
+          ${renderPersona(a.id, a.state, state.personaStyle, 48, 'hd')}
+          <div style="min-width:0;flex:1">
+            <div class="row-between" style="gap:4px"><strong style="font-size:14px">${a.name}</strong><span class="pill ${pill}">${a.statusText}</span></div>
+            <div style="font-size:12px;color:var(--primary);font-weight:500;margin-top:2px">${subTitle}</div>
+            <div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a.role}</div>
+          </div>
+        </button>`;
+      }).join('');
+    }
+
+    function renderTimeline(msgs) {
+      document.getElementById('timelineZone').innerHTML = msgs.map((m, idx) => {
+        if (m.sender === 'user') {
+          return `<div class="msg-row msg-me">
+            <div class="msg-meta"><span class="msg-actions"><button class="mini-act" onclick="pinMessageAsRule(${m.id})">📌 規則</button></span><span>${m.time}</span><strong style="color:var(--fg)">${m.name}</strong></div>
+            <div class="bubble-user">${formatText(m.summary, true)}</div>
+          </div>`;
+        }
+        const pal = PAL[m.sender] || PAL.gemini;
+        const aiObj = state.ais.find(a => a.id === m.sender);
+        return `<div class="msg-row">
+          <div class="msg-ai-wrap">
+            <div style="margin-top:18px">${renderPersona(m.sender, aiObj ? aiObj.state : 'idle', state.personaStyle, 36, 'm' + idx)}</div>
+            <div style="min-width:0;flex:1;max-width:86%">
+              <div class="msg-meta">
+                <strong style="color:${pal.text}">${m.name}</strong>
+                <span class="pill" style="background:${pal.soft};color:${pal.text}">${m.kind}</span>
+                <span>${m.time}</span>
+                <span class="msg-actions"><button class="mini-act" onclick="quoteMessage(${m.id})">↩ 引用</button><button class="mini-act" onclick="pinMessageAsRule(${m.id})">📌 規則</button></span>
+              </div>
+              <div class="bubble-ai">
+                <div>${formatText(m.summary)}</div>
+                ${m.detail ? `<details class="detail-box"><summary>▸ 技術細節（供 AI 互審與查閱）</summary><div class="detail-inner">${formatText(m.detail)}</div></details>` : ''}
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderAll(scrollBottom = false) {
+      const isPixel = state.uiTheme === 'pixel';
+      document.getElementById('themeRoot').className = 'theme-' + state.uiTheme;
+      document.documentElement.style.setProperty('--font-scale', state.adv.fontScale);
+      applyColorMode();
+
+      ['glass', 'clean', 'pixel'].forEach(t => {
+        const b = document.getElementById('uiBtn-' + t);
+        if (b) b.className = 'seg-btn' + (state.uiTheme === t ? ' active' : '');
+      });
+      ['holo', 'cute', 'origami'].forEach(s => {
+        const b = document.getElementById('pBtn-' + s);
+        if (b) b.className = 'seg-btn' + (state.personaStyle === s ? ' active' : '');
+      });
+      document.getElementById('personaTabs').classList.toggle('hidden', isPixel);
+      document.getElementById('pixelSyncTag').classList.toggle('hidden', !isPixel);
+      document.getElementById('showcaseBrandIcon').innerHTML = renderBrandIcon(40, 'sc_ic');
+      document.getElementById('headerLogo').innerHTML = renderBrandIcon(38, 'hdr');
+      document.getElementById('showcaseTitle').textContent = isPixel ? 'AI 夥伴像素精靈（已隨像素風自動聯動）' : 'AI 夥伴靈魂意象（3 種粉彩造型可隨時切換）';
+
+      document.getElementById('globalBrakeTag').classList.toggle('hidden', state.adv.autoWakeGlobal);
+      document.getElementById('decisionBanner').classList.toggle('hidden', !state.showDecision);
+      document.getElementById('btnDecisionToggle').className = 'btn' + (state.showDecision ? ' btn-warn' : '');
+      document.getElementById('tokenModeHint').textContent = `${{ concise: '精簡省 Token', adaptive: '自動詳略', detailed: '完整詳答' }[state.adv.replyDepth]} · ⌘↵ 送出`;
+
+      document.getElementById('projectRail').innerHTML = state.projects.map(p => `<button class="proj-btn ${p.id===state.activeProjectId?'active':''}" onclick="state.activeProjectId='${p.id}';renderAll()"><span>📁 ${p.name}</span><span style="font-size:11px;opacity:0.65">Git</span></button>`).join('');
+      document.getElementById('mobileProjStrip').innerHTML = state.projects.map(p => `<button class="btn ${p.id===state.activeProjectId?'btn-primary':''}" onclick="state.activeProjectId='${p.id}';renderAll()">📁 ${p.name}</button>`).join('');
+
+      document.getElementById('hubGrid').classList.toggle('drawer-open', state.drawerOpen);
+      document.getElementById('rightDrawer').classList.toggle('hidden', !state.drawerOpen);
+
+      const curTopic = state.topics.find(t => t.id === state.activeTopicId) || state.topics[0];
+      document.getElementById('topicPills').innerHTML = state.topics.map(t => `<button class="btn ${t.id===curTopic.id?'btn-primary':''}" onclick="state.activeTopicId='${t.id}';renderAll()">${t.title}</button>`).join('');
+      document.getElementById('roundPill').textContent = `第 ${curTopic.round}／${curTopic.maxRounds} 輪`;
+
+      renderShowcaseButtons();
+      renderAiStrip();
+      renderTimeline(state.messages.filter(m => m.topicId === curTopic.id));
+      if (scrollBottom) { const sc = document.getElementById('timelineScroll'); sc.scrollTop = sc.scrollHeight; }
+
+      document.getElementById('drawerCount').textContent = state.tasks.filter(t => t.status !== 'done').length;
+      renderDrawer();
+    }
+
+    function renderDrawer() {
+      ['work', 'advanced', 'phone'].forEach(t => {
+        const b = document.getElementById('dtab-' + t);
+        if (b) b.className = 'drawer-tab' + (state.drawerTab === t ? ' active' : '');
+      });
+      const box = document.getElementById('drawerContent');
+      if (state.drawerTab === 'work') {
+        box.innerHTML = `
+          <div><div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px">待辦進度（點標籤可切換）</div>
+          <div style="display:flex;flex-direction:column;gap:6px">${state.tasks.map(t => { const [lbl, cls] = STATUS_MAP[t.status]; return `<div class="inset row-between" style="padding:9px 11px;font-size:12.5px"><span style="${t.status==='done'?'text-decoration:line-through;opacity:0.55':''}">${escapeHtml(t.title)}</span><button class="pill ${cls}" onclick="cycleTask('${t.id}')">${lbl}</button></div>`; }).join('')}</div></div>
+          <div><div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px">共識規則</div>
+          <div style="display:flex;flex-direction:column;gap:6px">${state.rules.map(r => `<div class="inset" style="padding:9px 11px;font-size:12.5px;line-height:1.55">• ${escapeHtml(r)}</div>`).join('')}</div></div>`;
+      } else if (state.drawerTab === 'advanced') {
+        box.innerHTML = `
+          <div class="inset" style="padding:12px;display:flex;flex-direction:column;gap:10px">
+            <div class="row-between"><div><strong style="font-size:12.5px">自動喚醒總開關</strong><div style="font-size:12px;color:var(--muted)">全域煞車，隨時一鍵止停</div></div><button class="switch-btn ${state.adv.autoWakeGlobal?'on':''}" onclick="toggleGlobalWake()"><span class="switch-dot"></span></button></div>
+            <div style="padding-top:8px;border-top:1px solid var(--border)">
+              <div class="row-between" style="font-size:12.5px;margin-bottom:4px"><span>單串討論輪數上限</span><strong class="mono" style="color:var(--primary)">${state.adv.maxRounds} 輪</strong></div>
+              <input type="range" min="2" max="12" value="${state.adv.maxRounds}" oninput="setMaxRounds(this.value)" style="width:100%;accent-color:var(--primary)" />
+            </div>
+          </div>
+
+          <div class="inset" style="padding:12px;display:flex;flex-direction:column;gap:8px">
+            <strong style="font-size:12.5px">AI 回覆精簡與省 Token</strong>
+            <div class="drawer-tabs">
+              <button class="drawer-tab ${state.adv.replyDepth==='concise'?'active':''}" onclick="setReplyDepth('concise')">精簡</button>
+              <button class="drawer-tab ${state.adv.replyDepth==='adaptive'?'active':''}" onclick="setReplyDepth('adaptive')">自動</button>
+              <button class="drawer-tab ${state.adv.replyDepth==='detailed'?'active':''}" onclick="setReplyDepth('detailed')">詳盡</button>
+            </div>
+          </div>
+
+          <div class="inset" style="padding:12px;display:flex;flex-direction:column;gap:10px">
+            <div class="row-between"><strong style="font-size:12.5px">閱讀字級</strong><div class="row" style="gap:4px">
+              <button class="btn ${state.adv.fontScale===0.92?'btn-primary':''}" style="padding:3px 8px" onclick="setFontScale(0.92)">A-</button>
+              <button class="btn ${state.adv.fontScale===1?'btn-primary':''}" style="padding:3px 8px" onclick="setFontScale(1)">A</button>
+              <button class="btn ${state.adv.fontScale===1.12?'btn-primary':''}" style="padding:3px 8px" onclick="setFontScale(1.12)">A+</button>
+            </div></div>
+            <div class="row-between" style="padding-top:8px;border-top:1px solid var(--border)">
+              <div><strong style="font-size:12.5px">完成提示音（隨風格聯動）</strong><div style="font-size:12px;color:var(--muted)">${state.uiTheme==='pixel'?'8-bit 像素叮咚聲':'輕柔水滴聲（點開試聽）'}</div></div>
+              <button class="switch-btn ${state.adv.soundEnabled?'on':''}" onclick="toggleSound()"><span class="switch-dot"></span></button>
+            </div>
+          </div>
+
+          <div class="inset" style="padding:12px;display:flex;flex-direction:column;gap:8px">
+            <strong style="font-size:12.5px">對話用量（實測字數）</strong>
+            ${state.ais.map(a => `<div style="font-size:12px"><div class="row-between"><span>${a.name}</span><span style="color:var(--muted)">${a.chars.toLocaleString()} 字 · ${a.turns} 輪</span></div><div style="height:6px;border-radius:999px;background:var(--border);margin-top:4px;overflow:hidden"><div class="meter-fill" style="height:100%;border-radius:999px;background:var(--primary);width:${Math.min(100,Math.round(a.chars/100))}%"></div></div></div>`).join('')}
+          </div>`;
+      } else {
+        box.innerHTML = `
+          <div class="inset" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+            <div class="row-between"><div><strong style="font-size:13px">家中 Wi-Fi 手機連線</strong><div style="font-size:12px;color:var(--muted)">獨立埠、不開放 MCP</div></div><button class="switch-btn ${state.adv.lanEnabled?'on':''}" onclick="toggleLan()"><span class="switch-dot"></span></button></div>
+            ${state.adv.lanEnabled ? `<div class="card" style="padding:12px;text-align:center"><div style="font-size:12px;color:var(--muted)">6 位數一次性配對碼（示範）</div><div class="mono" style="font-size:22px;font-weight:700;letter-spacing:0.18em;color:var(--primary);margin:6px 0">482 915</div><div style="font-size:12px;color:var(--muted)">iPhone 與電腦功能 100% 一致</div></div>` : `<div style="font-size:12px;color:var(--muted)">正式版預設純本機執行；開啟後同 Wi-Fi 下 iPhone 可直接操作與拍板。</div>`}
+          </div>
+          <div class="inset" style="padding:14px;text-align:center">
+            <div style="font-size:12.5px;font-weight:700;text-align:left;margin-bottom:10px">目前風格之桌面與 iPhone 圖示</div>
+            <div class="row" style="justify-content:center;gap:22px">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px">${renderBrandIcon(60, 'd1')}<span style="font-size:12px">Win／Mac</span></div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px">${renderBrandIcon(42, 'd2')}<span style="font-size:12px">iPhone</span></div>
+            </div>
+          </div>`;
+      }
+    }
+
+    renderAll();
+    openSplash();
+  </script>
+</body>
+</html>

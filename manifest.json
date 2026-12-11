@@ -1,0 +1,17 @@
+{
+  "name": "Dolphin Hub 共議廳（互動體驗版）",
+  "short_name": "Dolphin Hub",
+  "description": "同頻共游，讓好點子一起落地。跨平台多 AI 協作與共議體驗展示。",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#EEF5FC",
+  "theme_color": "#0284C7",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
